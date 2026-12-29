@@ -1,36 +1,48 @@
 # PulseCheck — URL Health Monitor
 
-A local-first endpoint monitor. Add HTTP/HTTPS URLs, run real HTTP checks, and see response status, latency, and the last check time. Data persists in SQLite; no account or external service is required.
+A lightweight endpoint monitor. Add HTTP/HTTPS URLs, run live checks, and see response status and latency in a responsive dashboard.
 
-## Requirements
-- Python 3.10+
-- No third-party Python packages (standard library only)
+## Live deployment
 
-## Run
+Deploys on Vercel from the `main` branch. The dashboard is static and the check endpoint runs as a Python serverless function.
+
+- Monitor records are stored in your browser's local storage (per browser/device).
+- Checks are on-demand; there is no background scheduler.
+- The hosted checker rejects non-public IP destinations to reduce server-side request forgery risk.
+- The original local Python + SQLite app remains available below.
+
+## Run locally
+
+Requirements: Python 3.10+, no third-party packages.
+
 ```bash
 python -m monitor.server
 ```
-Open http://localhost:8000. Set `PORT` or `DATABASE_PATH` in your environment to override defaults. `.env.example` documents the supported settings; Python does not automatically load `.env` files.
+
+Open http://localhost:8000.
 
 ## Tests
+
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-## API
+## Local API
+
 - `GET /api/health` — process health
 - `GET /api/monitors` — list monitored URLs
-- `POST /api/monitors` — JSON `{ "url": "https://example.com" }`
-- `POST /api/monitors/:id/check` — perform a live HTTP GET check
+- `POST /api/monitors` — add a monitor
+- `POST /api/monitors/:id/check` — perform a live HTTP check
 - `DELETE /api/monitors/:id` — remove a monitor
 
-A response with HTTP 200–399 is considered up. HTTP errors and network failures are recorded as down. Requests have an 8-second timeout. Checks are on-demand in this version; it does not run a background scheduler.
+The local version persists monitor records in SQLite. The Vercel-hosted version uses browser local storage so it does not depend on ephemeral serverless disk.
 
 ## Project layout
+
 - `monitor/core.py` — URL validation, SQLite store, HTTP checker
-- `monitor/server.py` — standard-library JSON API and static file server
+- `monitor/server.py` — local JSON API and static file server
+- `api/check.py` — Vercel serverless URL-check endpoint
 - `static/` — responsive dashboard
 - `tests/` — unit tests
 
-## Notes
-This tool makes outbound requests to URLs you submit. Only monitor endpoints you own or are authorized to test. It binds to `0.0.0.0`; keep it on a trusted network unless you add authentication and access controls.
+Only monitor endpoints you own or are authorized to test.
